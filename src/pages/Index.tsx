@@ -29,7 +29,7 @@ const Index = () => {
   const [feature, setFeature] = useState('comment');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
-  const [apiKey, setApiKey] = useState('');
+  const apiKey = 'AIzaSyAdgLqeOrJ1Lr9rSY9blByBL3syUG7a7dA';
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [savedSnippets, setSavedSnippets] = useState<Snippet[]>([]);
@@ -50,8 +50,6 @@ const Index = () => {
   ];
 
   useEffect(() => {
-    const savedKey = localStorage.getItem('geminiApiKey');
-    if (savedKey) setApiKey(savedKey);
     loadSnippets();
   }, []);
 
@@ -127,10 +125,11 @@ const Index = () => {
   const handleGenerate = async () => {
     if (!code.trim()) {
       setError('Please enter some code');
-      return;
-    }
-    if (!apiKey.trim()) {
-      setError('Please enter your Gemini API key');
+      toast({
+        title: "Error",
+        description: "Please enter some code to analyze",
+        variant: "destructive"
+      });
       return;
     }
 
@@ -164,7 +163,6 @@ const Index = () => {
       }
 
       setResult(output);
-      localStorage.setItem('geminiApiKey', apiKey);
       toast({
         title: "Success!",
         description: "Code analysis completed"
@@ -307,19 +305,6 @@ const Index = () => {
             onShare={shareSnippet}
           />
         )}
-
-        <div className="bg-glass-bg backdrop-blur-lg rounded-xl p-4 mb-6 border border-glass-border">
-          <label className="text-foreground text-sm font-semibold mb-2 block">
-            Google Gemini API Key
-          </label>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="Enter your API key from https://makersuite.google.com/app/apikey"
-            className="w-full px-4 py-3 bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-        </div>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           {features.map(({ id, icon, label, color }) => (
