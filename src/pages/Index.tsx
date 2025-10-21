@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Code, Bug, Zap, Languages, TestTube, FileText } from 'lucide-react';
+import { Code, Bug, Zap, Languages, Lightbulb, FileText } from 'lucide-react';
 import { collection, addDoc, deleteDoc, doc, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -46,7 +46,7 @@ const Index = () => {
     { id: 'bugs', icon: Bug, label: 'Find Bugs', color: 'bg-destructive' },
     { id: 'optimize', icon: Zap, label: 'Optimize', color: 'bg-primary' },
     { id: 'translate', icon: Languages, label: 'Translate Code', color: 'bg-accent' },
-    { id: 'tests', icon: TestTube, label: 'Generate Tests', color: 'bg-primary/80' },
+    { id: 'insights', icon: Lightbulb, label: 'Code Insights', color: 'bg-primary/80' },
   ];
 
   useEffect(() => {
@@ -76,34 +76,143 @@ const Index = () => {
   };
 
   const generateComment = async (codeInput: string) => {
-    const prompt = `Add ${language} comments to the following code in ${style} style. Only return the code with comments, no explanations:\n\n${codeInput}`;
-    return await callGeminiAPI(prompt);
-  };
+  const prompt = `
+You are a senior ${language} developer and code reviewer.
+
+Task: Add clean, concise, and inline comments to the following ${language} code.
+
+🧩 Guidelines:
+1. Write only the code with inline comments.
+2. Each comment should be short (1–2 lines) and describe *what* or *why*, not *how*.
+3. Use standard ${language} comment syntax (e.g., "#" for Python, "//" for JS).
+4. Do NOT explain code before or after.
+5. Do NOT include markdown, code fences (\`\`\`), or extra text.
+6. Keep formatting and indentation identical to the input code.
+
+Code to comment:
+${codeInput}
+  `;
+
+  return await callGeminiAPI(prompt);
+};
+
 
   const explainCode = async (codeInput: string) => {
     const prompt = `Explain this ${language} code in simple terms. Include:\n1. What it does\n2. How it works\n3. Key concepts used\n\nCode:\n${codeInput}`;
     return await callGeminiAPI(prompt);
   };
 
-  const findBugs = async (codeInput: string) => {
-    const prompt = `Analyze this ${language} code for potential bugs, security issues, and improvements:\n\n${codeInput}\n\nProvide:\n1. Bugs found\n2. Security concerns\n3. Performance issues\n4. Best practice violations\n5. Suggested fixes`;
-    return await callGeminiAPI(prompt);
-  };
+ const findBugs = async (codeInput: string) => {
+  const prompt = `
+You are a precise code reviewer. Analyze the following ${language} code for bugs and improvements.
 
-  const optimizeCode = async (codeInput: string) => {
-    const prompt = `Optimize this ${language} code for better performance, readability, and maintainability. Return the optimized code with explanations:\n\n${codeInput}`;
-    return await callGeminiAPI(prompt);
-  };
+--- CODE START ---
+${codeInput}
+--- CODE END ---
 
-  const translateCode = async (codeInput: string) => {
-    const prompt = `Translate this ${language} code to ${targetLanguage}. Preserve the logic and functionality. Add brief comments explaining any language-specific differences:\n\n${codeInput}`;
-    return await callGeminiAPI(prompt);
-  };
+Respond ONLY as plain text, following this **exact format** (no markdown, no backticks, no extra text):
 
-  const generateTests = async (codeInput: string) => {
-    const prompt = `Generate comprehensive unit tests for this ${language} code. Include:\n1. Test cases for normal scenarios\n2. Edge cases\n3. Error handling tests\n4. Setup and teardown if needed\n\nCode:\n${codeInput}\n\nReturn the test code with appropriate testing framework (Jest for JS, pytest for Python, etc.)`;
-    return await callGeminiAPI(prompt);
-  };
+🐞 Bugs Found:
+- [Clearly list logical, syntax, or runtime issues — or say "✅ No bugs found."]
+
+💡 Suggested Fixes:
+- [Provide fixes or improved code directly — without using code blocks or markdown symbols like \`\`\`. If code is included, indent it with 2 spaces per line instead.]
+`;
+
+  return await callGeminiAPI(prompt);
+};
+
+
+
+ const optimizeCode = async (codeInput: string) => {
+  const prompt = `
+  You are a professional code optimization expert.
+
+  Analyze and optimize the following ${language} code.
+
+  --- CODE START ---
+  ${codeInput}
+  --- CODE END ---
+
+  Respond ONLY in plain text format (no markdown, no JSON, no code fences).
+  Follow this exact structure and be concise:
+
+  ⚙️ OPTIMIZATION STATUS:
+  - (State "Already optimized" or "Optimized for better performance")
+
+  🧠 OPTIMIZED CODE:
+  (Show the optimized code clearly, or say "Code is already optimal")
+
+  ⏱ TIME COMPLEXITY:
+  - Before: O(?)
+  - After: O(?)
+
+  💾 SPACE COMPLEXITY:
+  - Before: O(?)
+  - After: O(?)
+
+  🔍 KEY IMPROVEMENTS:
+  - (List 2–3 key improvements, or explain briefly why no changes were made)
+  `;
+
+  return await callGeminiAPI(prompt);
+};
+
+
+ const translateCode = async (codeInput: string) => {
+  const prompt = `
+You are a code translator. Translate the following ${language} code to ${targetLanguage}. 
+Output ONLY the translated code — no explanations, comments, or markdown formatting.
+Just return clean, runnable code.
+
+${codeInput}
+`;
+
+  return await callGeminiAPI(prompt);
+};
+
+const CodeInsight = async (codeInput: string) => {
+  const prompt = `
+You are a professional technical writer. Generate clean, structured documentation for the following ${language} code.
+
+--- CODE START ---
+${codeInput}
+--- CODE END ---
+
+Respond ONLY as plain text (no markdown, no backticks, no special characters).
+Keep it concise, clear, and visually neat for direct display in a textarea.
+Use consistent spacing and indentation.
+
+Follow this exact format:
+
+OVERVIEW:
+(Short, 2–3 line summary of what this code does)
+
+FUNCTIONS / METHODS:
+(If applicable, list functions in this format)
+- Function Name: 
+- Parameters:
+- Returns:
+- Description:
+
+USAGE EXAMPLE:
+(Show a short, clear example — use indentation, not code blocks)
+
+DEPENDENCIES:
+(List any libraries or external modules used)
+
+NOTES & CONSIDERATIONS:
+(Write short bullet-like sentences for clarity — 1 per line)
+- Note 1
+- Note 2
+- Note 3
+
+Keep the tone professional, factual, and consistent.
+If there are no functions, clearly mention "No functions or methods in this code".
+`;
+
+  return await callGeminiAPI(prompt);
+};
 
   const callGeminiAPI = async (prompt: string) => {
     const response = await fetch(
@@ -155,8 +264,8 @@ const Index = () => {
         case 'translate':
           output = await translateCode(code);
           break;
-        case 'tests':
-          output = await generateTests(code);
+        case 'insights':
+          output = await CodeInsight(code);
           break;
         default:
           output = 'Unknown feature';
